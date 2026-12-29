@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.database import engine, Base, SessionLocal
 from app.core.default_data import seed_default_data
-from app.api import platforms, accounts, statements, transactions, categories, parties, rules, reports, export, mobile, auth, khatabook, chat
+from app.api import platforms, accounts, statements, transactions, categories, parties, rules, reports, export, mobile, auth, khatabook, chat, daily_entries
 
 # ── Create / migrate database tables ─────────────────────────
 Base.metadata.create_all(bind=engine)
@@ -73,6 +73,7 @@ app.include_router(mobile.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(khatabook.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
+app.include_router(daily_entries.router, prefix="/api")
 
 
 @app.get("/")

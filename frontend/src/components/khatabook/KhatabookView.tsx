@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../api/client';
 import type { KhatabookAccount, KhatabookEntry, KhatabookSummary } from '../../types';
+import { DailyEntryView } from './DailyEntryView';
 
 export function KhatabookView() {
   const [summary, setSummary] = useState<KhatabookSummary>({
@@ -100,6 +101,9 @@ export function KhatabookView() {
   // Smart OCR / Receipt Extraction State
   const [isParsingReceipt, setIsParsingReceipt] = useState(false);
   const [ocrDetectedMsg, setOcrDetectedMsg] = useState<string | null>(null);
+
+  // Daily Entry View State
+  const [showDailyEntry, setShowDailyEntry] = useState(false);
   const handleDownloadLedgerPDF = async () => {
     setIsDownloadingPdf(true);
     try {
@@ -499,6 +503,17 @@ export function KhatabookView() {
     ? (activeAccount.status === "YOU'LL GET" ? 'Net Positive Balance' : 'Net Payable Balance')
     : (summary.total_get >= summary.total_give ? 'Net Positive Balance' : 'Net Payable Balance');
 
+  if (showDailyEntry) {
+    return (
+      <div className="pt-4">
+        <DailyEntryView
+          onBack={() => setShowDailyEntry(false)}
+          initialAccountId={selectedAccountId}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 pt-4 relative">
       {/* Top Header & Summary Cards */}
@@ -574,13 +589,22 @@ export function KhatabookView() {
                 {selectedAccountId ? '1 Account Selected' : `${summary.accounts_count} Accounts`}
               </span>
             </div>
-            <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
-                ₹{displayNet.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-              </span>
-              <span className={`text-xs font-bold ${isNetPositive ? 'text-emerald-600' : 'text-rose-600'}`}>
-                {displayStatus}
-              </span>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                  ₹{displayNet.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                </span>
+                <span className={`text-xs font-bold ${isNetPositive ? 'text-emerald-600' : 'text-rose-600'}`}>
+                  {displayStatus}
+                </span>
+              </div>
+              <button
+                onClick={() => setShowDailyEntry(true)}
+                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer shrink-0"
+                title="Open Daily Entry"
+              >
+                Daily Entry
+              </button>
             </div>
           </div>
 
@@ -1141,7 +1165,7 @@ export function KhatabookView() {
 
           {/* Right Slide-Over Drawer Panel (Add / Edit Entry) */}
           {isDrawerOpen && (
-            <div className="absolute inset-0 bg-black/40 z-50 flex justify-end transition-opacity animate-in fade-in">
+            <div className="fixed inset-0 bg-black/40 z-50 flex justify-end transition-opacity animate-in fade-in">
               <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between animate-in slide-in-from-right duration-200">
                 {/* Drawer Header */}
                 <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">

@@ -1,6 +1,6 @@
 from typing import Optional, List, Dict, Any
 from pydantic import BaseModel
-from datetime import datetime
+from datetime import datetime, date
 
 # Platform Schemas
 class PlatformCreate(BaseModel):
@@ -237,4 +237,84 @@ class SellEasePushRequest(BaseModel):
 
 class SellEaseBatchPushRequest(BaseModel):
     entries: List[SellEasePushRequest]
+
+
+# ── Daily Entry Schemas (Independent of Transaction Matching) ─
+class DailyEntryAttachmentOut(BaseModel):
+    id: int
+    daily_entry_id: int
+    filename: str
+    content_type: str
+    file_size: int
+    file_url: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class DailyEntryCreate(BaseModel):
+    account_id: int
+    entry_date: date
+    entry_type: str  # "DISPATCH", "RETURN", "PAYMENT"
+    balance_category: Optional[str] = None  # "YOU'LL GET" or "YOU'LL GIVE"
+    amount: float
+    note: Optional[str] = None
+
+
+class DailyEntryUpdate(BaseModel):
+    entry_type: Optional[str] = None
+    balance_category: Optional[str] = None
+    amount: Optional[float] = None
+    note: Optional[str] = None
+    entry_date: Optional[date] = None
+
+
+class DailyEntryOut(BaseModel):
+    id: int
+    account_id: int
+    account_name: Optional[str] = None
+    account_holder: Optional[str] = None
+    entry_date: date
+    entry_type: str
+    balance_category: str
+    amount: float
+    note: Optional[str] = None
+    created_by_user_id: Optional[int] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    attachments: List[DailyEntryAttachmentOut] = []
+
+    class Config:
+        from_attributes = True
+
+
+class DailyEntryAccountCreate(BaseModel):
+    platform: str  # "Meesho" or "Flipkart"
+    name: str
+    account_holder: Optional[str] = None
+
+
+class DailyEntryAccountSummaryOut(BaseModel):
+    id: int
+    name: str
+    account_holder: Optional[str] = None
+    platform: str
+    total_you_will_get: float = 0.0
+    total_you_will_give: float = 0.0
+    net_balance: float = 0.0
+    status: str = "YOU'LL GET"
+    entries_count: int = 0
+    date_entries_count: int = 0
+    dispatch_total: float = 0.0
+    return_total: float = 0.0
+    payment_total: float = 0.0
+
+
+class DailyEntrySummaryResponse(BaseModel):
+    total_you_will_get: float = 0.0
+    total_you_will_give: float = 0.0
+    accounts_count: int = 0
+    entries_count: int = 0
+
 

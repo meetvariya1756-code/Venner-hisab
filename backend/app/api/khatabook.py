@@ -132,9 +132,10 @@ def get_khatabook_accounts(
         days_overdue = 0
         now_dt = datetime.utcnow()
         if due_dt and abs(net_balance) > 0:
-            if now_dt > due_dt:
+            due_naive = due_dt.replace(tzinfo=None) if getattr(due_dt, 'tzinfo', None) else due_dt
+            if now_dt > due_naive:
                 is_overdue = True
-                days_overdue = (now_dt - due_dt).days
+                days_overdue = (now_dt - due_naive).days
 
         # Credit utilization
         credit_used_pct = 0.0
@@ -144,7 +145,8 @@ def get_khatabook_accounts(
         # Aging bucket based on days since first activity or overdue
         aging_bucket = "0-30 days"
         if earliest_entry and abs(net_balance) > 0:
-            diff_days = (now_dt - earliest_entry.entry_date).days
+            earliest_naive = earliest_entry.entry_date.replace(tzinfo=None) if getattr(earliest_entry.entry_date, 'tzinfo', None) else earliest_entry.entry_date
+            diff_days = (now_dt - earliest_naive).days
             if diff_days > 60 or days_overdue > 60:
                 aging_bucket = "60+ days"
             elif diff_days > 30 or days_overdue > 30:

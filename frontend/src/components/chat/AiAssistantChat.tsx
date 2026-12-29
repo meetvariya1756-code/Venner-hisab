@@ -245,23 +245,13 @@ export function AiAssistantChat({ onNavigateToKhatabook, onNavigateToSummary }: 
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 z-40 flex items-center gap-3 px-4 py-3.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-600 text-white rounded-full shadow-2xl hover:shadow-indigo-500/40 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group border border-white/20"
-          title="Open Multilingual AI Assistant"
+          className="fixed bottom-6 right-6 z-40 w-13 h-13 flex items-center justify-center bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-600 text-white rounded-full shadow-2xl hover:shadow-indigo-500/40 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer group border border-white/20"
+          title="AI Hisab Assistant (English • ગુજરાતી • Gujlish)"
+          aria-label="Open AI Hisab Assistant"
         >
-          <div className="relative">
-            <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center backdrop-blur-xs">
-              <Bot className="w-5 h-5 text-white animate-pulse" />
-            </div>
-            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-400 border-2 border-slate-900 rounded-full"></span>
-          </div>
-          <div className="text-left pr-1">
-            <div className="text-xs font-bold flex items-center gap-1.5 leading-tight">
-              <span>AI Hisab Assistant</span>
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            </div>
-            <div className="text-[10px] text-white/80 font-medium leading-tight mt-0.5">
-              English • ગુજરાતી • Gujlish
-            </div>
+          <div className="relative flex items-center justify-center">
+            <Bot className="w-6 h-6 text-white" />
+            <span className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full"></span>
           </div>
         </button>
       )}

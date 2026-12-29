@@ -373,3 +373,56 @@ export interface AiChatResponse {
   quick_actions: AiQuickAction[];
 }
 
+// ── Daily Entry Types (Independent of Matching) ─────────────
+export type DailyEntryType = 'DISPATCH' | 'RETURN' | 'PAYMENT';
+export type DailyBalanceCategory = "YOU'LL GET" | "YOU'LL GIVE";
+
+export interface DailyEntryAttachment {
+  id: number;
+  daily_entry_id: number;
+  filename: string;
+  content_type: string;
+  file_size: number;
+  file_url: string;
+  created_at: string;
+}
+
+export interface DailyEntry {
+  id: number;
+  account_id: number;
+  account_name?: string | null;
+  account_holder?: string | null;
+  entry_date: string;
+  entry_type: DailyEntryType;
+  balance_category: DailyBalanceCategory;
+  amount: number;
+  note?: string | null;
+  created_by_user_id?: number | null;
+  created_at: string;
+  updated_at?: string | null;
+  attachments: DailyEntryAttachment[];
+}
+
+export interface DailyEntryAccountSummary {
+  id: number;
+  name: string;
+  account_holder?: string | null;
+  platform: string;
+  total_you_will_get: number;
+  total_you_will_give: number;
+  net_balance: number;
+  status: DailyBalanceCategory;
+  entries_count: number;
+  date_entries_count: number;
+  dispatch_total: number;
+  return_total: number;
+  payment_total: number;
+}
+
+export interface DailyEntrySummary {
+  total_you_will_get: number;
+  total_you_will_give: number;
+  accounts_count: number;
+  entries_count: number;
+}
+

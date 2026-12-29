@@ -1,4 +1,4 @@
-import type { Platform, BankAccount, Category, Party, CategorizationRule, Transaction, ParsePreviewResult, DashboardSummary, PlatformBreakdown, StatementSummary, PartyExpense, AccountChecklist, User, UserRole, KhatabookSummary, KhatabookAccount, KhatabookEntry, OwnerDashboard, AiChatResponse } from '../types';
+import type { Platform, BankAccount, Category, Party, CategorizationRule, Transaction, ParsePreviewResult, DashboardSummary, PlatformBreakdown, StatementSummary, PartyExpense, AccountChecklist, User, UserRole, KhatabookSummary, KhatabookAccount, KhatabookEntry, OwnerDashboard, AiChatResponse, DailyEntry, DailyEntryAccountSummary, DailyEntrySummary } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
@@ -633,6 +633,95 @@ export const api = {
   async getChatSuggestions(): Promise<{ suggestions: string[] }> {
     const res = await fetchApi(`${API_BASE}/chat/suggestions`);
     return res.json();
+  },
+
+  // ── Daily Entries (Independent of Matching) ─────────────────
+  async getDailyEntrySummary(entryDate?: string): Promise<DailyEntrySummary> {
+    const q = new URLSearchParams();
+    if (entryDate) q.append('entry_date', entryDate);
+    const res = await fetchApi(`${API_BASE}/daily-entries/summary?${q.toString()}`);
+    return res.json();
+  },
+
+  async getDailyEntryAccounts(entryDate?: string): Promise<DailyEntryAccountSummary[]> {
+    const q = new URLSearchParams();
+    if (entryDate) q.append('entry_date', entryDate);
+    const res = await fetchApi(`${API_BASE}/daily-entries/accounts?${q.toString()}`);
+    return res.json();
+  },
+
+  async createDailyEntryAccount(data: {
+    platform: string;
+    name: string;
+    account_holder?: string;
+  }): Promise<DailyEntryAccountSummary> {
+    const res = await fetchApi(`${API_BASE}/daily-entries/accounts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+
+  async getDailyEntries(params: {
+    accountId?: number;
+    entryDate?: string;
+    entryType?: string;
+    month?: string;
+    year?: number;
+  }): Promise<DailyEntry[]> {
+    const q = new URLSearchParams();
+    if (params.accountId) q.append('account_id', params.accountId.toString());
+    if (params.entryDate) q.append('entry_date', params.entryDate);
+    if (params.entryType) q.append('entry_type', params.entryType);
+    if (params.month) q.append('month', params.month);
+    if (params.year) q.append('year', params.year.toString());
+    const res = await fetchApi(`${API_BASE}/daily-entries?${q.toString()}`);
+    return res.json();
+  },
+
+  async createDailyEntry(formData: FormData): Promise<DailyEntry> {
+    const res = await fetchApi(`${API_BASE}/daily-entries`, {
+      method: 'POST',
+      body: formData,
+    });
+    return res.json();
+  },
+
+  async deleteDailyEntry(entryId: number): Promise<void> {
+    await fetchApi(`${API_BASE}/daily-entries/${entryId}`, { method: 'DELETE' });
+  },
+
+  async deleteDailyEntryAttachment(attachmentId: number): Promise<void> {
+    await fetchApi(`${API_BASE}/daily-entries/attachments/${attachmentId}`, { method: 'DELETE' });
+  },
+
+  async downloadDailyEntryReport(params: {
+    filterType: 'account' | 'all' | 'date' | 'month' | 'year';
+    accountId?: number;
+    entryDate?: string;
+    month?: string;
+    year?: number;
+    format: 'pdf' | 'csv';
+  }): Promise<void> {
+    const q = new URLSearchParams();
+    q.append('filter_type', params.filterType);
+    q.append('format', params.format);
+    if (params.accountId) q.append('account_id', params.accountId.toString());
+    if (params.entryDate) q.append('entry_date', params.entryDate);
+    if (params.month) q.append('month', params.month);
+    if (params.year) q.append('year', params.year.toString());
+
+    const res = await fetchApi(`${API_BASE}/daily-entries/report?${q.toString()}`);
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `daily_entries_${params.filterType}_${new Date().toISOString().slice(0, 10)}.${params.format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
   }
 };
 
