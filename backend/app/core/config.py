@@ -1,5 +1,7 @@
+from __future__ import annotations
 import os
 from pathlib import Path
+from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -28,7 +30,7 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = str(BASE_DIR / "data" / "uploads")
 
     @property
-    def origins_list(self) -> list[str]:
+    def origins_list(self) -> List[str]:
         origins = [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
         if "*" in origins or self.ENVIRONMENT.lower() == "development":
             return ["*"]

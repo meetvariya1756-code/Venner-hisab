@@ -10,6 +10,7 @@ from app.models.user import User
 from app.models.user_session import UserSession
 from app.models.khatabook_entry import KhatabookEntry
 from app.models.upi_screenshot import UPIScreenshot
+from app.models.daily_entry import DailyEntryAccount, DailyEntry, DailyEntryAttachment
 
 __all__ = [
     "Platform",
@@ -23,5 +24,8 @@ __all__ = [
     "User",
     "UserSession",
     "KhatabookEntry",
-    "UPIScreenshot"
+    "UPIScreenshot",
+    "DailyEntryAccount",
+    "DailyEntry",
+    "DailyEntryAttachment",
 ]

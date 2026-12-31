@@ -1,0 +1,16 @@
+{
+  "name": "Statement Analyzer",
+  "short_name": "StatementApp",
+  "description": "Platform-Wise & Month-Wise Bank Statement Reconciliation",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

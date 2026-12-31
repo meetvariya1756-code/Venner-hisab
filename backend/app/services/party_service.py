@@ -1,6 +1,7 @@
+from __future__ import annotations
 import re
 import json
-from typing import Optional
+from typing import Optional, List
 from sqlalchemy.orm import Session
 from app.models.party import Party
 from app.models.transaction import Transaction
@@ -36,7 +37,7 @@ class PartyService:
         return None
 
     @staticmethod
-    def merge_parties(source_party_ids: list[int], target_party_id: int, db: Session) -> Party:
+    def merge_parties(source_party_ids: List[int], target_party_id: int, db: Session) -> Party:
         target_party = db.query(Party).filter(Party.id == target_party_id).first()
         if not target_party:
             raise ValueError("Target party not found.")

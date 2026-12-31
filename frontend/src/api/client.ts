@@ -1,4 +1,4 @@
-import type { Platform, BankAccount, Category, Party, CategorizationRule, Transaction, ParsePreviewResult, DashboardSummary, PlatformBreakdown, StatementSummary, PartyExpense, AccountChecklist, User, UserRole, KhatabookSummary, KhatabookAccount, KhatabookEntry, OwnerDashboard } from '../types';
+import type { Platform, BankAccount, Category, Party, CategorizationRule, Transaction, ParsePreviewResult, DashboardSummary, PlatformBreakdown, StatementSummary, PartyExpense, AccountChecklist, User, UserRole, KhatabookSummary, KhatabookAccount, KhatabookEntry, OwnerDashboard, AiChatResponse, DailyEntry, DailyEntryAccountSummary, DailyEntrySummary } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
@@ -191,6 +191,108 @@ export const api = {
       method: 'DELETE',
     });
     return res.json();
+  },
+
+  async downloadKhatabookPDF(options: {
+    accountId?: number | null;
+    periodType?: 'all' | 'year' | 'month' | 'custom';
+    year?: number;
+    month?: number;
+    startDate?: string;
+    endDate?: string;
+  }): Promise<void> {
+    const params = new URLSearchParams();
+    if (options.periodType) params.append('period_type', options.periodType);
+    if (options.year) params.append('year', options.year.toString());
+    if (options.month) params.append('month', options.month.toString());
+    if (options.startDate) params.append('start_date', options.startDate);
+    if (options.endDate) params.append('end_date', options.endDate);
+
+    const endpoint = options.accountId
+      ? `${API_BASE}/khatabook/accounts/${options.accountId}/export/pdf?${params.toString()}`
+      : `${API_BASE}/khatabook/export/pdf?${params.toString()}`;
+
+    const res = await fetchApi(endpoint);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Failed to download PDF' }));
+      throw new Error(err.detail || 'Failed to download PDF');
+    }
+
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition');
+    let filename = 'Khatabook_Ledger.pdf';
+    if (disposition && disposition.includes('filename=')) {
+      const match = disposition.match(/filename="?([^"]+)"?/);
+      if (match && match[1]) {
+        filename = match[1];
+      }
+    }
+
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  },
+
+  async updateKhatabookAccountSettings(accountId: number, data: {
+    credit_limit?: number;
+    due_date?: string | null;
+    upi_id?: string | null;
+    phone_number?: string | null;
+  }): Promise<any> {
+    const formData = new FormData();
+    if (data.credit_limit !== undefined) formData.append('credit_limit', data.credit_limit.toString());
+    if (data.due_date !== undefined) formData.append('due_date', data.due_date || '');
+    if (data.upi_id !== undefined) formData.append('upi_id', data.upi_id || '');
+    if (data.phone_number !== undefined) formData.append('phone_number', data.phone_number || '');
+
+    const res = await fetchApi(`${API_BASE}/khatabook/accounts/${accountId}/settings`, {
+      method: 'PUT',
+      body: formData,
+    });
+    return res.json();
+  },
+
+  async parseBillReceipt(file: File): Promise<{
+    success: boolean;
+    filename: string;
+    detected_amount?: number | null;
+    detected_date?: string | null;
+    detected_description?: string;
+  }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetchApi(`${API_BASE}/khatabook/parse-bill-receipt`, {
+      method: 'POST',
+      body: formData,
+    });
+    return res.json();
+  },
+
+  async downloadSystemBackup(): Promise<void> {
+    const res = await fetchApi(`${API_BASE}/export/backup/download`);
+    if (!res.ok) {
+      throw new Error('Failed to download system backup');
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition');
+    let filename = 'Venner_Hisab_Backup.json';
+    if (disposition && disposition.includes('filename=')) {
+      const match = disposition.match(/filename="?([^"]+)"?/);
+      if (match && match[1]) filename = match[1];
+    }
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
   },
 
   // Platforms
@@ -516,5 +618,112 @@ export const api = {
     if (accountId) q.append('account_id', accountId.toString());
     if (categoryId) q.append('category_id', categoryId.toString());
     return `${API_BASE}/export/transactions?${q.toString()}`;
+  },
+
+  // ── AI Assistant Chat ──────────────────────────────────────
+  async sendChatMessage(message: string, contextAccountId?: number): Promise<AiChatResponse> {
+    const res = await fetchApi(`${API_BASE}/chat/message`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, context_account_id: contextAccountId }),
+    });
+    return res.json();
+  },
+
+  async getChatSuggestions(): Promise<{ suggestions: string[] }> {
+    const res = await fetchApi(`${API_BASE}/chat/suggestions`);
+    return res.json();
+  },
+
+  // ── Daily Entries (Independent of Matching) ─────────────────
+  async getDailyEntrySummary(entryDate?: string): Promise<DailyEntrySummary> {
+    const q = new URLSearchParams();
+    if (entryDate) q.append('entry_date', entryDate);
+    const res = await fetchApi(`${API_BASE}/daily-entries/summary?${q.toString()}`);
+    return res.json();
+  },
+
+  async getDailyEntryAccounts(entryDate?: string): Promise<DailyEntryAccountSummary[]> {
+    const q = new URLSearchParams();
+    if (entryDate) q.append('entry_date', entryDate);
+    const res = await fetchApi(`${API_BASE}/daily-entries/accounts?${q.toString()}`);
+    return res.json();
+  },
+
+  async createDailyEntryAccount(data: {
+    platform: string;
+    name: string;
+    account_holder?: string;
+  }): Promise<DailyEntryAccountSummary> {
+    const res = await fetchApi(`${API_BASE}/daily-entries/accounts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+
+  async getDailyEntries(params: {
+    accountId?: number;
+    entryDate?: string;
+    entryType?: string;
+    month?: string;
+    year?: number;
+  }): Promise<DailyEntry[]> {
+    const q = new URLSearchParams();
+    if (params.accountId) q.append('account_id', params.accountId.toString());
+    if (params.entryDate) q.append('entry_date', params.entryDate);
+    if (params.entryType) q.append('entry_type', params.entryType);
+    if (params.month) q.append('month', params.month);
+    if (params.year) q.append('year', params.year.toString());
+    const res = await fetchApi(`${API_BASE}/daily-entries?${q.toString()}`);
+    return res.json();
+  },
+
+  async createDailyEntry(formData: FormData): Promise<DailyEntry> {
+    const res = await fetchApi(`${API_BASE}/daily-entries`, {
+      method: 'POST',
+      body: formData,
+    });
+    return res.json();
+  },
+
+  async deleteDailyEntry(entryId: number): Promise<void> {
+    await fetchApi(`${API_BASE}/daily-entries/${entryId}`, { method: 'DELETE' });
+  },
+
+  async deleteDailyEntryAttachment(attachmentId: number): Promise<void> {
+    await fetchApi(`${API_BASE}/daily-entries/attachments/${attachmentId}`, { method: 'DELETE' });
+  },
+
+  async downloadDailyEntryReport(params: {
+    filterType: 'account' | 'all' | 'date' | 'month' | 'year';
+    platform?: string;
+    accountId?: number;
+    entryDate?: string;
+    month?: string;
+    year?: number;
+    format: 'pdf' | 'csv';
+  }): Promise<void> {
+    const q = new URLSearchParams();
+    q.append('filter_type', params.filterType);
+    q.append('format', params.format);
+    if (params.platform) q.append('platform', params.platform);
+    if (params.accountId) q.append('account_id', params.accountId.toString());
+    if (params.entryDate) q.append('entry_date', params.entryDate);
+    if (params.month) q.append('month', params.month);
+    if (params.year) q.append('year', params.year.toString());
+
+    const res = await fetchApi(`${API_BASE}/daily-entries/report?${q.toString()}`);
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `daily_entries_${params.filterType}_${new Date().toISOString().slice(0, 10)}.${params.format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
   }
 };
+

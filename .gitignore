@@ -2,12 +2,23 @@
 # Venner-Hisab — Master .gitignore
 # ════════════════════════════════════════════════════════════════
 
-# ── 1. Environment & Secrets ───────────────────────────────────
+# ── 1. Environment & Secrets (Root, Backend, Frontend) ─────────
 .env
 .env.*
 !.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+*.local
 *.pem
 *.key
+*.crt
+credentials.json
+secrets.*
+Venner-hisab/
 
 # ── 2. Python & Virtual Environments ───────────────────────────
 __pycache__/
@@ -17,6 +28,8 @@ __pycache__/
 .Python
 venv/
 .venv/
+backend/venv/
+backend/.venv/
 env/
 ENV/
 build/
@@ -42,10 +55,13 @@ htmlcov/
 node_modules/
 frontend/node_modules/
 frontend/dist/
+frontend/dist-ssr/
 frontend/build/
 frontend/dev-dist/
 .vite/
 frontend/.vite/
+.eslintcache
+frontend/.eslintcache
 *.tsbuildinfo
 
 # ── 4. Local Database & Storage ────────────────────────────────
@@ -60,6 +76,8 @@ backend/data/uploads/*
 !backend/data/uploads/.gitkeep
 backend/data/uploads/bills/*
 !backend/data/uploads/bills/.gitkeep
+backend/data/uploads/daily_entries/*
+!backend/data/uploads/daily_entries/.gitkeep
 backend/data/uploads/screenshots/*
 !backend/data/uploads/screenshots/.gitkeep
 backend/data/uploads/statements/*
@@ -97,4 +115,21 @@ START_ALL.bat
 START_ALL.ps1
 START_BACKEND.bat
 START_FRONTEND.bat
+
+# ── 10. Server Runtime, Backups & Synced Web Root Assets ──────
+.backend.pid
+adminer.php
+backups/
+*.bak
+venner_hisab_db_backup_*.sql
+venner_hisab_db_backup_*.dump
+/assets/
+/index.html
+/manifest.webmanifest
+/registerSW.js
+/sw.js
+/workbox-*.js
+/favicon.svg
+/icon.svg
+/icons.svg
 
