@@ -83,12 +83,23 @@ const ENTRY_COLUMNS: {
     accentText: 'text-indigo-700',
     badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
   },
+  {
+    type: 'UPAD',
+    label: 'Upad',
+    subtitle: 'Advance / Withdrawal',
+    defaultCategory: "YOU'LL GIVE",
+    accentBg: 'bg-purple-50/70',
+    accentBorder: 'border-purple-200',
+    accentText: 'text-purple-700',
+    badgeClass: 'bg-purple-100 text-purple-700 border-purple-200',
+  },
 ];
 
 const createEmptyDrafts = (): Record<DailyEntryType, EntryColumnDraft> => ({
   DISPATCH: { amount: '', note: '', balanceCategory: "YOU'LL GET", attachments: [] },
   RETURN: { amount: '', note: '', balanceCategory: "YOU'LL GIVE", attachments: [] },
   PAYMENT: { amount: '', note: '', balanceCategory: "YOU'LL GIVE", attachments: [] },
+  UPAD: { amount: '', note: '', balanceCategory: "YOU'LL GIVE", attachments: [] },
 });
 
 export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps) {
@@ -120,6 +131,7 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
   // Report Download Modal state
   const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
   const [reportFilterType, setReportFilterType] = useState<'account' | 'all' | 'date' | 'month' | 'year'>('all');
+  const [reportPlatform, setReportPlatform] = useState<'all' | 'Meesho' | 'Flipkart'>('all');
   const [reportAccountId, setReportAccountId] = useState<number | ''>('');
   const [reportDate, setReportDate] = useState<string>(todayStr);
   const [reportMonth, setReportMonth] = useState<string>(todayStr.slice(0, 7));
@@ -131,6 +143,7 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
     DISPATCH: null,
     RETURN: null,
     PAYMENT: null,
+    UPAD: null,
   });
 
   const showToast = (type: 'success' | 'error', message: string) => {
@@ -365,6 +378,7 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
     try {
       await api.downloadDailyEntryReport({
         filterType: reportFilterType,
+        platform: reportPlatform === 'all' ? undefined : reportPlatform,
         accountId: reportAccountId ? Number(reportAccountId) : undefined,
         entryDate: reportDate,
         month: reportMonth,
@@ -519,7 +533,6 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
               {filteredAccounts.map((acc) => {
                 const isSelected = acc.id === selectedAccountId;
-                const isGet = acc.status === "YOU'LL GET";
                 return (
                   <button
                     key={acc.id}
@@ -543,21 +556,8 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[10px]">
-                      <span className={isSelected ? 'text-indigo-100' : 'text-slate-500'}>
-                        {isGet ? "You'll Get" : "You'll Give"}
-                      </span>
-                      <span
-                        className={`font-bold ${
-                          isSelected
-                            ? 'text-white'
-                            : isGet
-                            ? 'text-emerald-600'
-                            : 'text-rose-600'
-                        }`}
-                      >
-                        ₹{Math.abs(acc.net_balance).toLocaleString('en-IN')}
-                      </span>
+                    <div className={`mt-1 text-[10px] truncate ${isSelected ? 'text-indigo-100' : 'text-slate-500'}`}>
+                      {acc.platform}{acc.account_holder ? ` • ${acc.account_holder}` : ''}
                     </div>
                   </button>
                 );
@@ -586,25 +586,10 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
                     {selectedAccount.account_holder ? ` • ${selectedAccount.account_holder}` : ''}
                   </p>
                 </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
-                    <div className="text-[10px] font-bold text-emerald-700 uppercase">You'll Get</div>
-                    <div className="text-sm font-extrabold text-emerald-700">
-                      ₹{selectedAccount.total_you_will_get.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                  <div className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-right">
-                    <div className="text-[10px] font-bold text-rose-700 uppercase">You'll Give</div>
-                    <div className="text-sm font-extrabold text-rose-700">
-                      ₹{selectedAccount.total_you_will_give.toLocaleString('en-IN')}
-                    </div>
-                  </div>
-                </div>
               </div>
 
-              {/* Three Separated Columns: Dispatch | Return | Payment */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Four Separated Columns: Dispatch | Return | Payment | Upad */}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
                 {ENTRY_COLUMNS.map((col) => {
                   const draft = drafts[col.type];
                   return (
@@ -613,35 +598,10 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
                       className={`rounded-2xl border ${col.accentBorder} ${col.accentBg} p-4 flex flex-col justify-between space-y-3.5`}
                     >
                       <div className="space-y-3.5">
-                        {/* Column Header + Category Toggle */}
-                        <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-200/70">
-                          <div>
-                            <h4 className={`text-base font-extrabold ${col.accentText}`}>{col.label}</h4>
-                            <p className="text-[11px] text-slate-500">{col.subtitle}</p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDrafts((prev) => ({
-                                ...prev,
-                                [col.type]: {
-                                  ...prev[col.type],
-                                  balanceCategory:
-                                    prev[col.type].balanceCategory === "YOU'LL GET"
-                                      ? "YOU'LL GIVE"
-                                      : "YOU'LL GET",
-                                },
-                              }))
-                            }
-                            title="Click to switch You'll Get / You'll Give"
-                            className={`text-[10px] font-extrabold px-2 py-1 rounded-lg border cursor-pointer transition-colors ${
-                              draft.balanceCategory === "YOU'LL GET"
-                                ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                                : 'bg-rose-100 text-rose-700 border-rose-200'
-                            }`}
-                          >
-                            {draft.balanceCategory}
-                          </button>
+                        {/* Column Header */}
+                        <div className="pb-2 border-b border-slate-200/70">
+                          <h4 className={`text-base font-extrabold ${col.accentText}`}>{col.label}</h4>
+                          <p className="text-[11px] text-slate-500">{col.subtitle}</p>
                         </div>
 
                         {/* Enter Amount */}
@@ -813,7 +773,6 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {savedEntries.map((entry) => {
-                  const isGet = entry.balance_category === "YOU'LL GET";
                   return (
                     <div
                       key={entry.id}
@@ -824,22 +783,13 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
                           <span className="text-xs font-extrabold text-slate-900">
                             {entry.account_name || `Account #${entry.account_id}`}
                           </span>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
-                              {entry.entry_type}
-                            </span>
-                            <span
-                              className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                                isGet ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
-                              }`}
-                            >
-                              {entry.balance_category}
-                            </span>
-                          </div>
+                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                            {entry.entry_type}
+                          </span>
                         </div>
 
                         <div className="flex items-baseline justify-between">
-                          <span className={`text-xl font-extrabold ${isGet ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          <span className="text-xl font-extrabold text-slate-900">
                             ₹{entry.amount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                           </span>
                           <span className="text-[11px] font-medium text-slate-500">{entry.entry_date}</span>
@@ -957,6 +907,33 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
 
             <div className="space-y-3">
               <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Platform Filter</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['all', 'Meesho', 'Flipkart'] as const).map((plat) => (
+                    <button
+                      key={plat}
+                      type="button"
+                      onClick={() => {
+                        setReportPlatform(plat);
+                        const matching =
+                          plat === 'all'
+                            ? accounts
+                            : accounts.filter((a) => a.platform.toLowerCase() === plat.toLowerCase());
+                        setReportAccountId(matching.length > 0 ? matching[0].id : '');
+                      }}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold border text-center cursor-pointer transition-colors ${
+                        reportPlatform === plat
+                          ? 'bg-indigo-600 border-indigo-600 text-white'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {plat === 'all' ? 'All Platforms' : plat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">Report Filter</label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
@@ -991,11 +968,17 @@ export function DailyEntryView({ onBack, initialAccountId }: DailyEntryViewProps
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800"
                   >
                     <option value="">-- Choose Account --</option>
-                    {accounts.map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.name}
-                      </option>
-                    ))}
+                    {accounts
+                      .filter(
+                        (acc) =>
+                          reportPlatform === 'all' ||
+                          acc.platform.toLowerCase() === reportPlatform.toLowerCase()
+                      )
+                      .map((acc) => (
+                        <option key={acc.id} value={acc.id}>
+                          {acc.name} ({acc.platform})
+                        </option>
+                      ))}
                   </select>
                 </div>
               )}

@@ -698,6 +698,7 @@ export const api = {
 
   async downloadDailyEntryReport(params: {
     filterType: 'account' | 'all' | 'date' | 'month' | 'year';
+    platform?: string;
     accountId?: number;
     entryDate?: string;
     month?: string;
@@ -707,6 +708,7 @@ export const api = {
     const q = new URLSearchParams();
     q.append('filter_type', params.filterType);
     q.append('format', params.format);
+    if (params.platform) q.append('platform', params.platform);
     if (params.accountId) q.append('account_id', params.accountId.toString());
     if (params.entryDate) q.append('entry_date', params.entryDate);
     if (params.month) q.append('month', params.month);

@@ -1,7 +1,6 @@
 import csv
 import io
 from datetime import datetime
-from typing import List, Optional
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -39,42 +38,43 @@ def generate_daily_entries_csv(entries: list, title_subtitle: str) -> bytes:
     writer.writerow([
         "Entry ID",
         "Date",
+        "Platform",
         "Account",
         "Entry Type",
-        "Category",
         "Amount (INR)",
         "Note",
         "Attachments",
         "Created At",
     ])
 
-    total_get = 0.0
-    total_give = 0.0
+    totals = {"DISPATCH": 0.0, "RETURN": 0.0, "PAYMENT": 0.0, "UPAD": 0.0}
 
     for entry in entries:
         acc_name = entry.account.name if entry.account else f"Account #{entry.account_id}"
+        acc_platform = entry.account.platform if entry.account else "-"
         att_names = ", ".join(att.filename for att in (entry.attachments or [])) or "-"
-        if entry.balance_category == "YOU'LL GET":
-            total_get += entry.amount or 0.0
-        else:
-            total_give += entry.amount or 0.0
+        if entry.entry_type in totals:
+            totals[entry.entry_type] += entry.amount or 0.0
 
         writer.writerow([
             entry.id,
             entry.entry_date.isoformat() if entry.entry_date else "",
+            acc_platform,
             acc_name,
             entry.entry_type,
-            entry.balance_category,
             f"{entry.amount:.2f}",
             entry.note or "",
             att_names,
             entry.created_at.strftime("%Y-%m-%d %H:%M") if entry.created_at else "",
         ])
 
+    net_flow = totals['DISPATCH'] - totals['RETURN'] - totals['PAYMENT'] - totals['UPAD']
     writer.writerow([])
-    writer.writerow(["Total You'll Get", f"{total_get:.2f}"])
-    writer.writerow(["Total You'll Give", f"{total_give:.2f}"])
-    writer.writerow(["Net Balance (Get - Give)", f"{(total_get - total_give):.2f}"])
+    writer.writerow(["Total Dispatch", f"{totals['DISPATCH']:.2f}"])
+    writer.writerow(["Total Return", f"{totals['RETURN']:.2f}"])
+    writer.writerow(["Total Payment", f"{totals['PAYMENT']:.2f}"])
+    writer.writerow(["Total Upad", f"{totals['UPAD']:.2f}"])
+    writer.writerow(["Net Flow", f"{net_flow:.2f}"])
 
     return output.getvalue().encode("utf-8-sig")
 
@@ -120,35 +120,42 @@ def generate_daily_entries_pdf(entries: list, title_subtitle: str) -> bytes:
         ),
     ]
 
-    total_get = sum((e.amount or 0.0) for e in entries if e.balance_category == "YOU'LL GET")
-    total_give = sum((e.amount or 0.0) for e in entries if e.balance_category == "YOU'LL GIVE")
-    net = total_get - total_give
+    total_dispatch = sum((e.amount or 0.0) for e in entries if e.entry_type == "DISPATCH")
+    total_return = sum((e.amount or 0.0) for e in entries if e.entry_type == "RETURN")
+    total_payment = sum((e.amount or 0.0) for e in entries if e.entry_type == "PAYMENT")
+    total_upad = sum((e.amount or 0.0) for e in entries if e.entry_type == "UPAD")
+    net_flow = total_dispatch - total_return - total_payment - total_upad
 
     summary_data = [[
-        f"Total Entries: {len(entries)}",
-        f"Total You'll Get: {_format_inr(total_get)}",
-        f"Total You'll Give: {_format_inr(total_give)}",
-        f"Net Balance: {_format_inr(net)}",
+        f"Entries: {len(entries)}",
+        f"Dispatch: {_format_inr(total_dispatch)}",
+        f"Return: {_format_inr(total_return)}",
+        f"Payment: {_format_inr(total_payment)}",
+        f"Upad: {_format_inr(total_upad)}",
+        f"Net Flow: {_format_inr(net_flow)}",
     ]]
-    summary_table = Table(summary_data, colWidths=[140, 210, 210, 210])
+    summary_table = Table(summary_data, colWidths=[74, 138, 134, 134, 134, 156])
     summary_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
         ("BOX", (0, 0), (-1, -1), 0.75, colors.HexColor("#CBD5E1")),
         ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
         ("FONTNAME", (0, 0), (-1, -1), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
         ("TEXTCOLOR", (1, 0), (1, 0), colors.HexColor("#047857")),
-        ("TEXTCOLOR", (2, 0), (2, 0), colors.HexColor("#BE123C")),
-        ("PADDING", (0, 0), (-1, -1), 8),
+        ("TEXTCOLOR", (2, 0), (2, 0), colors.HexColor("#B45309")),
+        ("TEXTCOLOR", (3, 0), (3, 0), colors.HexColor("#4338CA")),
+        ("TEXTCOLOR", (4, 0), (4, 0), colors.HexColor("#7E22CE")),
+        ("TEXTCOLOR", (5, 0), (5, 0), colors.HexColor("#0F172A")),
+        ("PADDING", (0, 0), (-1, -1), 7),
     ]))
     elements.append(summary_table)
     elements.append(Spacer(1, 14))
 
     rows = [[
         "Date",
+        "Platform",
         "Account",
         "Entry Type",
-        "Category",
         "Amount",
         "Attachments",
         "Note",
@@ -156,22 +163,23 @@ def generate_daily_entries_pdf(entries: list, title_subtitle: str) -> bytes:
 
     for entry in entries:
         acc_name = entry.account.name if entry.account else f"Account #{entry.account_id}"
+        acc_platform = entry.account.platform if entry.account else "-"
         att_count = len(entry.attachments or [])
         att_text = f"{att_count} file(s)" if att_count else "-"
         rows.append([
             entry.entry_date.strftime("%d %b %Y") if entry.entry_date else "-",
+            acc_platform,
             Paragraph(acc_name, cell_style),
             entry.entry_type,
-            entry.balance_category,
             _format_inr(entry.amount or 0.0),
             att_text,
             Paragraph((entry.note or "-").replace("\n", "<br/>"), cell_style),
         ])
 
     if len(rows) == 1:
-        rows.append(["-", "No daily entries found for the selected filter.", "-", "-", "-", "-", "-"])
+        rows.append(["-", "-", "No daily entries found for the selected filter.", "-", "-", "-", "-"])
 
-    table = Table(rows, colWidths=[72, 130, 72, 82, 90, 70, 254], repeatRows=1)
+    table = Table(rows, colWidths=[72, 68, 130, 72, 92, 70, 266], repeatRows=1)
     table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E293B")),
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),

@@ -374,7 +374,7 @@ export interface AiChatResponse {
 }
 
 // ── Daily Entry Types (Independent of Matching) ─────────────
-export type DailyEntryType = 'DISPATCH' | 'RETURN' | 'PAYMENT';
+export type DailyEntryType = 'DISPATCH' | 'RETURN' | 'PAYMENT' | 'UPAD';
 export type DailyBalanceCategory = "YOU'LL GET" | "YOU'LL GIVE";
 
 export interface DailyEntryAttachment {

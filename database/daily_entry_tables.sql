@@ -36,3 +36,4 @@ CREATE TABLE IF NOT EXISTS daily_entry_attachments (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS ix_daily_entry_attachments_daily_entry_id ON daily_entry_attachments (daily_entry_id);
+

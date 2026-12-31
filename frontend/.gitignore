@@ -1,3 +1,9 @@
+# Environment & local config files
+.env
+.env.*
+!.env.example
+*.local
+
 # Logs
 logs
 *.log
@@ -10,6 +16,9 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.vite
+.eslintcache
+*.tsbuildinfo
 *.local
 
 # Editor directories and files

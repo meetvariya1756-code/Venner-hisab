@@ -27,11 +27,12 @@ router = APIRouter(prefix="/daily-entries", tags=["Daily Entries"])
 DAILY_ENTRY_DIR = os.path.join(settings.UPLOAD_DIR, "daily_entries")
 os.makedirs(DAILY_ENTRY_DIR, exist_ok=True)
 
-VALID_ENTRY_TYPES = {"DISPATCH", "RETURN", "PAYMENT"}
+VALID_ENTRY_TYPES = {"DISPATCH", "RETURN", "PAYMENT", "UPAD"}
 DEFAULT_CATEGORY_MAP = {
     "DISPATCH": "YOU'LL GET",
     "RETURN": "YOU'LL GIVE",
     "PAYMENT": "YOU'LL GIVE",
+    "UPAD": "YOU'LL GIVE",
 }
 
 
@@ -330,6 +331,7 @@ def delete_daily_entry_attachment(attachment_id: int, db: Session = Depends(get_
 @router.get("/report")
 def download_daily_entries_report(
     filter_type: str = Query("all", description="account, all, date, month, year"),
+    platform: Optional[str] = Query(None, description="Meesho, Flipkart, or empty for all"),
     account_id: Optional[int] = Query(None),
     entry_date: Optional[date] = Query(None),
     month: Optional[str] = Query(None, description="YYYY-MM"),
@@ -337,12 +339,16 @@ def download_daily_entries_report(
     format: str = Query("pdf", description="pdf or csv"),
     db: Session = Depends(get_db),
 ):
-    query = db.query(DailyEntry).options(
+    query = db.query(DailyEntry).join(DailyEntry.account).options(
         joinedload(DailyEntry.account),
         joinedload(DailyEntry.attachments),
     )
 
     f_type = filter_type.strip().lower()
+    platform_clean = platform.strip() if platform and platform.strip() else None
+    if platform_clean:
+        query = query.filter(DailyEntryAccount.platform.ilike(platform_clean))
+
     subtitle = "All Accounts"
 
     if f_type == "account":
@@ -352,7 +358,7 @@ def download_daily_entries_report(
         if not acc:
             raise HTTPException(status_code=404, detail="Account not found")
         query = query.filter(DailyEntry.account_id == account_id)
-        subtitle = f"Account: {acc.name}"
+        subtitle = f"Account: {acc.name} ({acc.platform})"
     elif f_type == "date":
         if not entry_date:
             raise HTTPException(status_code=400, detail="entry_date is required for Date-wise download")
@@ -380,6 +386,9 @@ def download_daily_entries_report(
         subtitle = "All Accounts & All Dates"
     else:
         raise HTTPException(status_code=400, detail="Invalid filter_type")
+
+    if platform_clean and f_type != "account":
+        subtitle = f"Platform: {platform_clean} | {subtitle}"
 
     entries = query.order_by(DailyEntry.entry_date.desc(), DailyEntry.id.desc()).all()
     stamp = datetime.now().strftime("%Y%m%d_%H%M")
